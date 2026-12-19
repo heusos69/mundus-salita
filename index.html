@@ -18871,7 +18871,7 @@ function dadiMostra(e) {
   DEL.querySelector('.ct').innerHTML = t1 + t2;
   DEL.querySelector('.riga').innerHTML = cura ? `<span class="k">CURA</span><span style="color:${DC.bene}">${t.tot}</span>` : (d ? `<span class="k">${nem ? 'COLPISCE' : 'COLPISCI'}</span><span>${S.n}</span><span class="sg" style="color:var(--es)">${su ? '≥' : '&lt;'}</span><span style="color:var(--sog)">${S.s}</span><span style="color:var(--es)">${es}</span>` : '') + (manca ? '' : `<span class="k">${d ? '· ' : ''}DANNO</span><span style="color:${tcol}">${t.tot}</span>`);
   DEL.className = 'on' + (nem ? ' nem' : '') + (cura ? ' cura' : '') + (crit ? ' crit' : ''); DEL.style.setProperty('--es', '#fff'); // il colore dell'esito arriva con il d20 fermo
-  const m = dadiPosto(DADI_M === 'v' || RM() ? [['v', 'col'], ['v', 'cielo']] : nem ? [['p', 'col'], ['p', 'cielo'], ['v', 'col'], ['v', 'cielo']] : [['g', 'cielo'], ['p', 'cielo'], ['p', 'col'], ['v', 'col'], ['v', 'cielo']]);
+  const m = dadiPosto(DADI_M === 'v' ? [['v', 'col'], ['v', 'cielo']] : nem ? [['p', 'col'], ['p', 'cielo'], ['v', 'col'], ['v', 'cielo']] : [['g', 'cielo'], ['p', 'cielo'], ['p', 'col'], ['v', 'col'], ['v', 'cielo']]);
   /* tempi (ms dall'inizio): R1 rotola il d20, T2 parte il tiro danno, F3 si fermano i dadi del danno.
      Revisione 5 (doc 127): i due tempi si sovrappongono, i dadi del danno partono mentre il d20 rotola ancora; si fermano in fila: d20 -> esito -> danno, ~140-220 ms dopo */
   const R1 = d ? (sh ? 260 : nem ? 320 : 400) : 0, T2 = d ? (sh ? 120 : nem ? 140 : 200) : 0, R2 = sh ? 280 : nem ? 320 : 420, F3 = T2 + R2;
@@ -18914,7 +18914,7 @@ function dadiIniziativa(e) {
   DEL.querySelector('.ct').innerHTML = `<div class="tm"><div class="lb">INIZIATIVA</div><div class="rg"><span class="ds dx" data-k="0"></span><b class="tn a1" style="color:#fff">${e.eroe}</b><span class="eq">vs</span><span class="ds dx" data-k="1"></span><b class="tn a1" style="color:#fff">${e.nemico}</b><b class="es a1">${es}</b></div></div>`;
   DEL.querySelector('.riga').innerHTML = `<span class="k">INIZIATIVA</span><span>${e.eroe}</span><span class="k">vs</span><span>${e.nemico}</span><span style="color:var(--es)">· ${es}</span>`;
   DEL.className = 'on ini'; DEL.style.setProperty('--es', tu ? DC.bene : DC.male);
-  const m = dadiPosto(DADI_M === 'v' || RM() ? [['v', 'cielo'], ['v', 'col']] : [['p', 'cielo'], ['v', 'cielo'], ['v', 'col']]);
+  const m = dadiPosto(DADI_M === 'v' ? [['v', 'cielo'], ['v', 'col']] : [['p', 'cielo'], ['v', 'cielo'], ['v', 'col']]);
   if (DEL.classList.contains('col')) $('toast').style.opacity = 0; // telefoni bassi (360x640): il nemico occupa il cielo, la riga va sopra la scheda dove sta il toast «Scontro»: il tiro vince
   const fine = () => { DEL.classList.add('f1'); DD.finale = true; };
   if (m === 'v') { fine(); DD.fineRoll = now; DD.libero = now + 500; DD.salta = null; dadiTimer(1000); return; }
