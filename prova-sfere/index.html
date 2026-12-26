@@ -1,6 +1,6 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Prova: le tre sfere</title>
+<title>Prova: le sette sfere</title>
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{background:#000;color:#fff;font:16px/1.35 system-ui,sans-serif;max-width:480px;margin:0 auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
@@ -9,7 +9,7 @@ p{margin:6px 0}.c{text-align:center}.g{color:#aaa;font-size:14px}
 button{font:inherit;color:#fff;background:#000;border:1px solid #fff;border-radius:10px;padding:9px;min-height:44px;width:100%}
 button:disabled{border-color:#444;color:#666}
 .row{display:flex;gap:6px;margin:8px 0}.row>*{flex:1;min-width:0}
-img{display:block;width:100%;height:26vh;object-fit:contain}
+img{display:block;width:100%;height:24vh;object-fit:contain}
 .bar{height:6px;background:#222;margin:2px 0 4px}.bar i{display:block;height:100%;background:#fff}
 .die{font:700 24px Georgia,serif;height:56px}
 .die.sel{background:#fff;color:#000}.die.used{opacity:.2}
@@ -20,129 +20,167 @@ img{display:block;width:100%;height:26vh;object-fit:contain}
 .sym{font:44px/1.1 Georgia,serif;text-align:center}
 .log{min-height:40px;font-size:15px;text-align:center;margin:4px 0}
 .side{text-align:left;margin:10px 0;padding:12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.chips .chip{width:auto;min-height:32px;padding:4px 9px;font-size:13px}
+.chip.mir{border-width:2px;font-weight:700}.wrap{flex-wrap:wrap}.wrap>*{flex:1 1 45%}
 </style></head><body><main id="app"></main>
 <script>
+// Leggi = abiti: 1 per sfera. k, dio, pezzo nel nome del pianeta, su/giu, testo.
+const L=(k,d,lato,t)=>({k,d,lato,t});
 const SFERE=[
- {p:'Luna',s:'☽︎',info:'argento, lunedì, 9',lascia:'il crescere e calare',abito:'Veste',
-  su:{n:'Luna',dei:'Selene, Khonsu, Máni',k:'luna',t:'Ogni 3 turni il nemico rilancia il suo dado e tiene il più basso.'},
-  giu:{n:'Acque',dei:'Yemoja, Njörðr, Mazu',k:'acque',t:'A inizio turno: +3 Guardia.'},
-  nemico:{n:'Mannaro della Luna',img:'werewolf-hybrid.webp',pf:58,ca:12,att:4,mosse:[11,11,21]}},
- {p:'Mercurio',s:'☿︎',info:'argento vivo, mercoledì, 8',lascia:"l'astuzia cattiva",abito:'Bracciali',
-  su:{n:'Sapienza',dei:'Thot, Atena, Saraswati',k:'sapienza',t:'1 volta a turno: rilancia 1 dado.'},
-  giu:{n:'Inganno',dei:'Hermes, Loki, Anansi',k:'inganno',t:'1 volta a turno: capovolgi 1 dado (21 meno il numero).'},
-  nemico:{n:'Sfinge di Mercurio',img:'sphinx-of-lore.webp',pf:76,ca:13,att:5,mosse:[13,0,24]}},
- {p:'Venere',s:'♀︎',info:'rame, venerdì, 7',lascia:'la brama',abito:'Cintura',
-  su:{n:'Desiderio',dei:'Inanna, Freyja, Ochún',k:'desiderio',t:'1 volta a scontro: il nemico non attacca per 1 turno.'},
-  giu:{n:'Selva',dei:'Artemide, Cernunnos, Oshosi',k:'selva',t:'Ogni tuo colpo: +2 danni.'},
-  nemico:{n:'Succube di Venere',img:'succubus.webp',pf:94,ca:13,att:5,mosse:[14,14,27]}}];
+ {p:'Luna',s:'☽︎',info:'argento, lunedì, 9',lascia:'il crescere e calare',abito:'la veste',
+  leggi:[L('selene','Selene','su','19 e 20 sono critici.'),L('yemoja','Yemoja','giu','La Guardia resta fra i turni.'),L('khonsu','Khonsu','su','Ogni 3 turni il nemico non agisce.')],
+  nemico:{n:'Mannaro della Luna',img:'werewolf-hybrid',pf:65,ca:12,att:4,mosse:[11,11,19]}},
+ {p:'Mercurio',s:'☿︎',info:'argento vivo, mercoledì, 8',lascia:"l'astuzia cattiva",abito:'i bracciali',
+  leggi:[L('thot','Thot','su',"1 volta a turno: il dado scelto copia l'ultimo usato."),L('hermes','Hermes','giu',"L'1 vale 20."),L('anansi','Anansi','giu','Usi un numero già usato nel turno: +1 PA e 10 danni.')],
+  nemico:{n:'Sfinge di Mercurio',img:'sphinx-of-lore',pf:112,ca:13,att:5,mosse:[15,0,26]}},
+ {p:'Venere',s:'♀︎',info:'rame, venerdì, 7',lascia:'la brama',abito:'la cintura',
+  leggi:[L('inanna','Inanna','su','Il nemico subisce danni pari al dado che tiene.'),L('cern','Cernunnos','giu','Recuperi 1 PF ogni 4 danni che fai.'),L('ochun','Ochún','su','Il primo colpo del nemico che va a segno torna su di lui.')],
+  nemico:{n:'Succube di Venere',img:'succubus',pf:173,ca:13,att:5,mosse:[18,18,33]}},
+ {p:'Sole',s:'☉︎',info:'oro, domenica, 6',lascia:'la superbia del comando',abito:'il pettorale',
+  leggi:[L('ra','Ra','su','Ogni turno passato: +4 danni a ogni colpo.'),L('amat','Amaterasu','su','Il nemico non salva contro il Dardo.'),L('apopi','Apopi','giu','Fai il 50% di danni in più. Ne subisci il 25% in più.')],
+  nemico:{n:'Fenice del Sole',img:'phoenix',pf:264,ca:14,att:6,mosse:[23,0,41],r:'brucia',rt:'A fine turno perdi 4 PF.'}},
+ {p:'Marte',s:'♂︎',info:'ferro, martedì, 5',lascia:"l'audacia cieca",abito:'la collana',
+  leggi:[L('ares','Ares','su','Paga 10 PF: +1 PA. Quante volte vuoi.'),L('tyr','Tyr','su','Il primo colpo di ogni turno è critico.'),L('efesto','Efesto','giu','Ogni colpo aggiunge la tua Guardia ai danni.')],
+  nemico:{n:'Minotauro di Marte',img:'minotaur',pf:374,ca:14,att:7,mosse:[28,28,48],r:'furia',rt:'Ogni volta che ti colpisce: +3 danni fino alla fine.'}},
+ {p:'Giove',s:'♃︎',info:'stagno, giovedì, 4',lascia:"l'avidità",abito:'gli orecchini',
+  leggi:[L('zeus','Zeus','su','Ogni critico: +1 PA.'),L('thor','Thor','su','I critici colpiscono 2 volte.'),L('demetra','Demetra','giu','+40 PF massimi. A inizio turno recuperi 6 PF.')],
+  nemico:{n:'Gigante di Giove',img:'storm-giant',pf:486,ca:15,att:7,mosse:[35,35,58],r:'muro',rt:'Ogni turno alza 12 di Guardia.'}},
+ {p:'Saturno',s:'♄︎',info:'piombo, sabato, 3',lascia:'la menzogna',abito:'la corona',
+  leggi:[L('moire','Moire','su','1 volta a scontro resti a 1 PF invece di cadere.'),L('ade','Ade','giu','Il nemico sotto il 25% dei PF cade.'),L('crono','Crono','giu','Tiri 5 dadi e hai 4 PA.')],
+  nemico:{n:'Lich di Saturno',img:'lich',pf:627,ca:15,att:8,mosse:[42,0,69],r:'tempo',rt:'Ogni 3 turni tiri 1 dado in meno.'}},
+ {p:'Stelle fisse',s:'✶︎',info:'oltre i pianeti, 8',lascia:'niente: arrivi intero',
+  nemico:{n:'Il Custode',img:'planetar',pf:860,ca:16,att:9,mosse:[47,47,81],r:'ultimo',rt:'Se non gli lasci dadi, attacca lo stesso con un 10.'}}];
+const MIRACOLI=[
+ {k:'oceano',n:'Oceano di ferro',di:['yemoja','efesto'],t:'A fine turno il nemico subisce la tua Guardia.'},
+ {k:'rovescia',n:'Luna rovescia',di:['selene','hermes'],t:'Critici con 1, 2, 19 e 20.'},
+ {k:'tela',n:'Tela scritta',di:['thot','anansi'],t:'I dadi ripetuti valgono il doppio: +2 PA e 20 danni.'},
+ {k:'caccia',n:'Caccia rossa',di:['ares','cern'],t:'Recuperi 1 PF ogni 2 danni che fai.'},
+ {k:'folgore',n:'Folgore',di:['zeus','tyr'],t:'Ogni critico fa anche 25 danni.'},
+ {k:'aurora',n:'Aurora',di:['ra','khonsu'],t:'Quando il nemico non agisce perde il 10% dei PF.'}];
 const AZ=[
- {k:'colpo',n:'Colpo',pa:1,t:'il dado +5 contro CA · 1d8+3'},
- {k:'pesante',n:'Colpo pesante',pa:2,t:'il dado +5 contro CA · 2d8+3'},
- {k:'dardo',n:'Dardo',pa:1,t:'il nemico salva col dado · 2d6+2, metà se salva'},
- {k:'guardia',n:'Guardia',pa:1,t:'+7 Guardia, il dado è scartato'}];
-// Le leggi dei premi: riscrivono una regola fino alla fine, per te e per il nemico
-const LEGGI=[
- [{k:'c19',d:'Selene',n:'Il critico',t:'19 e 20 sono critici. Anche i suoi.'},
-  {k:'resta',d:'Yemoja',n:'La Guardia',t:'La Guardia resta fra i turni. Anche la sua.'},
-  {k:'notte',d:'Khonsu',n:'La notte',t:'Alla porta recuperi solo 15 PF. I prossimi nemici hanno un quarto di PF in meno.'}],
- [{k:'uno',d:'Hermes',n:'Il rovescio',t:"L'1 vale 20. Anche per lui."},
-  {k:'patto',d:'Loki',n:'Il patto',t:'Il nemico tiene il dado più basso. I suoi colpi fanno la metà in più.'},
-  {k:'parola',d:'Thot',n:'La parola',t:'Nessuna salvezza: il Dardo fa danni pari al dado. Il nemico colpisce sempre, a metà danni.'}]];
+ {k:'colpo',n:'Colpo',pa:1,t:'dado contro CA · 1d8'},
+ {k:'pesante',n:'Colpo pesante',pa:2,t:'dado contro CA · 2d8, il doppio del bonus'},
+ {k:'dardo',n:'Dardo',pa:1,t:'il nemico salva col dado · 2d6'},
+ {k:'guardia',n:'Guardia',pa:1,t:'alzi Guardia, il dado è scartato'}];
+const ETERNE='sfere_eterne';
+const tutte=()=>SFERE.flatMap(f=>f.leggi||[]), eterne=()=>{try{return JSON.parse(localStorage.getItem(ETERNE))||[]}catch{return[]}};
 let S;
-const val=v=>S.leggi.uno&&v===1?20:v, crit=v=>val(v)===20||!!S.leggi.c19&&v===19;
-const colpisce=(v,b,ca)=>crit(v)||v>1&&v+b>=ca;
-function esito(v){const n=SFERE[S.piano].nemico;let m=mossa();
- const c=!S.leggi.parola&&crit(v), ok=S.leggi.parola||colpisce(v,n.att,14);
- if(S.leggi.patto)m*=1.5;if(S.leggi.parola)m/=2;if(c)m*=2;return{ok,dan:Math.round(m)}}
 const d=n=>1+Math.random()*n|0, $=h=>{document.getElementById('app').innerHTML=h;scrollTo(0,0)};
-const ha=k=>S.abiti.some((a,i)=>SFERE[i][a.lato].k===k);
-const capo=k=>S.abiti.findIndex((a,i)=>SFERE[i][a.lato].k===k);
+const ha=k=>S.leggi.has(k), mir=k=>MIRACOLI.find(m=>m.k===k).di.every(ha);
+const nem=()=>SFERE[S.piano].nemico;
+const val=v=>ha('hermes')&&v===1?20:v;
+const crit=v=>val(v)===20||ha('selene')&&v===19||mir('rovescia')&&(v<=2||v===19);
+const colpisce=v=>crit(v)||v>1&&v+5+S.piano>=nem().ca;
+const guardiaSu=()=>7+3*S.piano;
 const rimasti=()=>S.dadi.filter(x=>!x.usato);
-const suo=()=>rimasti().map(x=>x.v).sort((a,b)=>S.leggi.patto?val(a)-val(b):val(b)-val(a))[0];
-const mossa=()=>SFERE[S.piano].nemico.mosse[(S.turno-1)%3];
+const suo=()=>{const r=rimasti().map(x=>x.v);if(!r.length)return nem().r==='ultimo'?10:null;return r.sort((a,b)=>val(b)-val(a))[0]};
+const fermo=()=>S.fiat||ha('khonsu')&&S.turno%3===0;
+const mossa=()=>{const m=nem().mosse[(S.turno-1)%3];return m?m+S.furia:0};
+function esito(v){const c=v===20,ok=v!==null&&(c||v>1&&v+nem().att>=14+(S.piano/2|0));let dan=mossa()*(c?1.5:1);if(ha('apopi'))dan*=1.25;return{ok,dan:Math.round(dan)}}
+const grado=()=>S.leggi.size>=6?'Dio':S.leggi.size>=3?'Nume':'Mortale';
+function titolo(){const g=grado();if(g==='Mortale')return g;const su=tutte().filter(l=>ha(l.k)&&l.lato==='su').length;return g+(su*2>=S.leggi.size?' del Cielo':" dell'Abisso")}
 
-function inizio(){S={piano:0,abiti:[],turni:0,leggi:{},pf:40};
- $(`<h1>Le tre sfere</h1><p class="c">Sali tre piani: Luna, Mercurio, Venere.</p>
- <p>A ogni porta riprendi un abito. Ha un lato <b>sopra</b> e un lato <b>sotto</b>.</p>
- <p>A ogni turno tiri 4 dadi. Ogni azione ne usa 1.<br><b>Il più alto che lasci è l'attacco del nemico.</b></p>
- <p class="g">Prova usa e getta: nessun salvataggio.</p><button onclick="porta()">Sali</button>`)}
+function inizio(){S={piano:0,leggi:new Set(eterne()),eterne:eterne().length,turni:0};if(ha('demetra'))S.extra=40;
+ $(`<h1>Le sette sfere</h1><p class="c">Sali sette pianeti fino alle stelle.</p>
+ <p>A ogni turno tiri i dadi. Ogni azione ne usa 1.<br><b>Il più alto che lasci è l'attacco del nemico. Se non lasci dadi, non attacca.</b></p>
+ <p>Ogni nemico vinto ti dà una <b>legge</b>. Due leggi giuste fanno un <b>miracolo</b>. Con 3 sei un Nume, con 6 un Dio.</p>
+ ${S.eterne?`<p class="c">Leggi eterne: ${tutte().filter(l=>ha(l.k)).map(l=>l.d).join(', ')}. I nemici hanno più PF.</p><button onclick="localStorage.removeItem(ETERNE);inizio()">Cancella le leggi eterne</button>`:''}
+ <p class="g">Prova: salva solo le leggi eterne.</p><button onclick="porta()">Sali</button>`)}
 
-function porta(){const f=SFERE[S.piano];
+function porta(){const f=SFERE[S.piano],n=f.nemico;
  $(`<div class="sym">${f.s}</div><h1>${f.p}</h1><p class="c g">${f.info}<br>Alla porta lasci ${f.lascia}.</p>
- <p class="c">Riprendi: <b>${f.abito}</b>. Scegli il lato.</p>`+
- ['su','giu'].map(l=>`<button class="side ${l==='giu'?'sotto':''}" onclick="veste('${l}')"><b>${l==='su'?'▲ Sopra':'▼ Sotto'} · ${f[l].n}</b><br>${f[l].t}<br><span class="g">${f[l].dei}</span></button>`).join('')+
- `<p class="g">In scontro puoi capovolgere ogni abito 1 volta.</p>`)}
+ <img src="${n.img}.webp" alt=""><p class="c"><b>${n.n}</b><br>${n.rt||''}</p><p class="c">Tu: <b>${titolo()}</b></p><button onclick="scontro()">Combatti</button>`)}
 
-function veste(lato){S.abiti[S.piano]={lato,primo:lato};const n=SFERE[S.piano].nemico;
- S.pf=S.leggi.notte?Math.min(40,S.pf+15):40;S.max=Math.round(n.pf*(S.leggi.notte?.75:1));S.npf=S.max;S.ng=0;S.g=0;S.turno=0;S.desid=false;S.abiti.forEach(a=>a.girato=false);turno()}
+function scontro(){const n=nem();S.pfMax=40+14*S.piano+(ha('demetra')?40:0);S.pf=S.pfMax;
+ S.max=Math.round(n.pf*(1+.15*S.eterne));S.npf=S.max;S.ng=0;S.g=0;S.turno=0;S.furia=0;
+ S.ochun=S.moire=S.plasma=S.fiatUsato=false;S.msg="Scegli un dado, poi un'azione.";turno()}
 
-function turno(){S.turno++;S.turni++;S.pa=3;S.sel=null;S.g=(S.leggi.resta&&S.turno>1?S.g:0)+(ha('acque')?3:0);S.usati={};S.fermo=false;S.apri=null;
- S.dadi=[...Array(4)].map(()=>({v:d(20),usato:false}));
- S.msg=S.msg||'Scegli un dado, poi un\'azione.';disegna()}
+function turno(){S.turno++;S.turni++;S.pa=ha('crono')?4:3;S.sel=null;S.fiat=false;S.thot=false;S.usati=[];S.primo=true;
+ if(!ha('yemoja'))S.g=0;if(ha('demetra'))S.pf=Math.min(S.pfMax,S.pf+6);
+ let n=ha('crono')?5:4;if(nem().r==='tempo'&&S.turno%3===0)n--;
+ if(nem().r==='muro')S.ng=12;
+ S.dadi=[...Array(n)].map(()=>({v:d(20),usato:false}));disegna()}
 
-function intento(){const m=mossa();return S.fermo?'Fermo: non attacca':m?`Attacca: ${m} danni, +${SFERE[S.piano].nemico.att}`:'Si difende: +8 Guardia'}
-function previsione(){const m=mossa();if(S.fermo)return'Il nemico non attacca.';if(!m)return'Il nemico si difende.';
- const v=suo(),e=esito(v);
+function previsione(){if(fermo())return'Il nemico non agisce.';if(!mossa())return'Il nemico si difende.';
+ const v=suo();if(v===null)return'Non gli resta un dado: non attacca.';const e=esito(v);
  return`Il nemico tiene <b>${v}</b>: ${e.ok?`ti colpisce, ${e.dan} danni`:'ti manca'}.`}
 
-function disegna(){const f=SFERE[S.piano],n=f.nemico,w=S.fermo||!mossa()?-1:suo();let segnato=false;
- $(`<p class="g c">${f.s} ${f.p} · turno ${S.turno}</p>
+function disegna(){const f=SFERE[S.piano],n=f.nemico,w=fermo()||!mossa()?null:suo();let segnato=false;
+ const chip=tutte().filter(l=>ha(l.k)).map(l=>`<button class="chip ${l.lato==='giu'?'sotto':''}" onclick="leggi('${l.k}')">${l.d}</button>`).join('')+
+  MIRACOLI.filter(m=>mir(m.k)).map(m=>`<button class="chip mir" onclick="leggi('${m.k}')">∞ ${m.n}</button>`).join('');
+ const poteri=[
+  ha('thot')&&[`Copia`,S.sel!==null&&!S.thot&&S.usati.length,'copia()'],
+  ha('ares')&&[`Sangue: 10 PF → 1 PA`,S.pf>10,'sangue()'],
+  grado()!=='Mortale'&&[`Plasma: dado a 20`,S.sel!==null&&!S.plasma,'plasma()'],
+  grado()==='Dio'&&[`Fiat: salta il suo turno`,!S.fiatUsato,'fiat()']].filter(Boolean);
+ $(`<p class="g c">${f.s} ${f.p} · turno ${S.turno} · <b>${titolo()}</b></p>
  <div><b>${n.n}</b> · PF ${S.npf}/${S.max} · CA ${n.ca}${S.ng?' · Guardia '+S.ng:''}</div><div class="bar"><i style="width:${100*S.npf/S.max}%"></i></div>
- ${LEGGI.flat().filter(l=>S.leggi[l.k]).map(l=>`<p class="g">⚖︎ <b>${l.n}</b>: ${l.t}</p>`).join('')}
- <img src="${n.img}" alt=""><p class="c">${intento()}</p>
- <div><b>Tu</b> · PF ${S.pf}/40 · CA 14 · Guardia ${S.g} · PA ${S.pa}</div><div class="bar"><i style="width:${100*S.pf/40}%"></i></div>
- <div class="row">${S.abiti.map((a,i)=>{const x=SFERE[i][a.lato];return`<button class="cape ${a.lato==='giu'?'sotto':''}" onclick="abito(${i})"><b>${SFERE[i].s} ${x.n}</b><br><span class="g">tocca</span></button>`}).join('')}</div>${foglio()}
+ ${n.rt?`<p class="g">${n.rt}</p>`:''}
+ <img src="${n.img}.webp" alt=""><p class="c">${fermo()?'Non agisce':mossa()?`Attacca: ${mossa()} danni, +${n.att}`:'Si difende'}</p>
+ <div><b>Tu</b> · PF ${S.pf}/${S.pfMax} · Guardia ${S.g} · PA ${S.pa}</div><div class="bar"><i style="width:${100*S.pf/S.pfMax}%"></i></div>
+ <div class="chips">${chip}</div>
  <div class="row">${S.dadi.map((x,i)=>{const peggio=!x.usato&&x.v===w&&!segnato;if(peggio)segnato=true;return`<button class="die ${x.usato?'used':''} ${S.sel===i?'sel':''} ${peggio?'worst':''}" ${x.usato?'disabled':''} onclick="scegli(${i})">${x.v}</button>`}).join('')}</div>
  <p class="log">${S.msg}</p>
+ ${poteri.length?`<div class="row wrap">${poteri.map(([t,ok,fn])=>`<button class="cape" ${ok?'':'disabled'} onclick="${fn}">${t}</button>`).join('')}</div>`:''}
  <div class="row">${AZ.slice(0,2).map(bAz).join('')}</div><div class="row">${AZ.slice(2).map(bAz).join('')}</div>
  <p class="c">${previsione()}</p><button onclick="fine()">Fine turno</button>`)}
 const bAz=a=>`<button class="cape" ${S.sel===null||S.pa<a.pa?'disabled':''} onclick="agisci('${a.k}')"><b>${a.n}</b> · ${a.pa} PA<br><span class="g">${a.t}</span></button>`;
 
 function scegli(i){S.sel=i;disegna()}
-function abito(i){S.apri=S.apri===i?null:i;disegna()}
-function puoUsare(i){const k=SFERE[i][S.abiti[i].lato].k;
- return k==='desiderio'?!S.desid&&!!mossa():(k==='sapienza'||k==='inganno')&&!S.usati[i]&&S.sel!==null}
-function usa(i){if(!puoUsare(i))return;const x=SFERE[i][S.abiti[i].lato];
- if(x.k==='desiderio'){S.desid=true;S.fermo=true;S.msg='Il nemico ti guarda e non attacca.'}
- else{const q=S.dadi[S.sel];q.v=x.k==='inganno'?21-q.v:d(20);S.usati[i]=true;S.msg=`${x.n}: il dado diventa ${q.v}.`}
- S.apri=null;disegna()}
-function foglio(){const i=S.apri;if(i===null)return'';const a=S.abiti[i],x=SFERE[i][a.lato],y=SFERE[i][a.lato==='su'?'giu':'su'];
- const uso={desiderio:'Usa ora',sapienza:'Rilancia il dado scelto',inganno:'Capovolgi il dado scelto'}[x.k];
- return`<div class="side" style="border:1px solid #fff;border-radius:10px"><b>${x.n}</b> · ${x.t}
- ${uso?`<div class="row"><button ${puoUsare(i)?'':'disabled'} onclick="usa(${i})">${uso}</button></div>`:''}
- <p class="g">Rovescio: <b>${y.n}</b> · ${y.t}</p>
- <div class="row"><button ${a.girato?'disabled':''} onclick="gira(${i})">${a.girato?'Già capovolto':'Capovolgi l\'abito (1 volta)'}</button></div></div>`}
-function gira(i){const a=S.abiti[i];if(a.girato)return;S.apri=null;a.lato=a.lato==='su'?'giu':'su';a.girato=true;const y=SFERE[i][a.lato];
- if(y.k==='acque')S.g+=3;S.msg=`Capovolgi: ora è ${y.n}.`;disegna()}
+function leggi(k){const l=tutte().find(x=>x.k===k)||MIRACOLI.find(x=>x.k===k);S.msg=`<b>${l.d||l.n}</b>: ${l.t}`;disegna()}
+function copia(){if(S.sel===null||S.thot||!S.usati.length)return;S.dadi[S.sel].v=S.usati.at(-1);S.thot=true;S.msg=`Copi il ${S.usati.at(-1)}.`;disegna()}
+function sangue(){if(S.pf<=10)return;S.pf-=10;S.pa++;S.msg='Paghi 10 PF: +1 PA.';disegna()}
+function plasma(){if(S.sel===null||S.plasma||grado()==='Mortale')return;S.dadi[S.sel].v=20;S.plasma=true;S.msg='Il dado diventa 20.';disegna()}
+function fiat(){if(S.fiatUsato||grado()!=='Dio')return;S.fiat=S.fiatUsato=true;S.msg='Fiat. Il suo turno non esiste.';disegna()}
 
-function agisci(k){if(S.sel===null)return;const a=AZ.find(z=>z.k===k),q=S.dadi[S.sel],n=SFERE[S.piano].nemico;if(S.pa<a.pa||q.usato)return;
- q.usato=true;S.pa-=a.pa;S.sel=null;
- if(k==='guardia'){S.g+=7;S.msg='+7 Guardia.'}
- else{let dan=0;
-  if(k==='dardo'){if(S.leggi.parola){dan=q.v;S.msg='Dardo: '}else{const salva=val(q.v)+2>=13;dan=d(6)+d(6)+2;if(salva)dan=dan>>1;S.msg=salva?'Salva. Dardo: ':'Non salva. Dardo: '}}
-  else if(colpisce(q.v,5,n.ca)){const c=crit(q.v),dadi=(k==='pesante'?2:1)*(c?2:1);for(let j=0;j<dadi;j++)dan+=d(8);dan+=3;S.msg=c?'Critico: ':'Colpito: '}
-  else S.msg=`${q.v} + 5: mancato.`;
-  if(dan){if(ha('selva'))dan+=2;const assorbe=Math.min(S.ng,dan);S.ng-=assorbe;S.npf=Math.max(0,S.npf-(dan-assorbe));S.msg+=`${dan} danni${assorbe?` (${assorbe} sulla Guardia)`:''}.`}}
+function ferisci(dan){if(ha('apopi'))dan=dan*1.5|0;const a=Math.min(S.ng,dan);S.ng-=a;const netto=dan-a;S.npf=Math.max(0,S.npf-netto);
+ if(ha('cern')||mir('caccia'))S.pf=Math.min(S.pfMax,S.pf+(netto/(mir('caccia')?2:4)|0));
+ if(ha('ade')&&S.npf<=S.max/4)S.npf=0;return netto}
+
+function agisci(k){if(S.sel===null)return;const a=AZ.find(z=>z.k===k),q=S.dadi[S.sel];if(S.pa<a.pa||q.usato)return;
+ const doppio=ha('anansi')&&S.usati.includes(q.v);
+ q.usato=true;S.pa-=a.pa;S.sel=null;S.usati.push(q.v);let dan=0,msg='';
+ if(k==='guardia'){S.g+=guardiaSu();msg=`+${guardiaSu()} Guardia. `}
+ else{const bonus=3+3*S.piano+(ha('ra')?4*(S.turno-1):0)+(ha('efesto')?S.g:0);
+  if(k==='dardo'){const salva=!ha('amat')&&val(q.v)>=11;dan=d(6)+d(6)+bonus;if(salva)dan>>=1;msg=salva?'Salva. ':''}
+  else{const primo=S.primo&&ha('tyr');S.primo=false;
+   if(primo||colpisce(q.v)){const c=primo||crit(q.v),dadi=(k==='pesante'?2:1)*(c?2:1);for(let j=0;j<dadi;j++)dan+=d(8);dan+=bonus*(k==='pesante'?2:1);
+    if(c){msg='Critico. ';if(ha('thor'))dan*=2;if(ha('zeus'))S.pa++;if(mir('folgore'))dan+=25}}
+   else msg=`${q.v}: mancato. `}}
+ if(doppio){const x=mir('tela')?2:1;S.pa+=x;dan+=10*x;msg+=`Ripetuto: +${x} PA. `}
+ if(dan)msg+=`${ferisci(dan)} danni.`;S.msg=msg;
+ if(S.npf<=0)return vinto();disegna()}
+
+function fine(){let msg='';
+ if(fermo()){msg='Il nemico non agisce. ';if(mir('aurora'))msg+=`Aurora: ${ferisci(S.max/10|0)} danni. `}
+ else if(!mossa()){S.ng+=14+4*S.piano;msg='Il nemico alza la Guardia. '}
+ else{const v=suo();
+  if(v===null)msg='Non gli resta un dado. ';
+  else{if(ha('inanna'))msg+=`Il suo dado lo ferisce: ${ferisci(v+3*S.piano)}. `;
+   const e=esito(v);
+   if(!e.ok)msg+=`${v}: ti manca. `;
+   else if(ha('ochun')&&!S.ochun){S.ochun=true;msg+=`Il colpo torna su di lui: ${ferisci(e.dan)} danni. `}
+   else{const a=Math.min(S.g,e.dan);S.g-=a;S.pf-=e.dan-a;if(nem().r==='furia')S.furia+=3;msg+=`${v}: ti colpisce, ${e.dan} danni${a?` (${a} sulla Guardia)`:''}. `}}}
+ if(mir('oceano')&&S.g)msg+=`Oceano: ${ferisci(S.g)} danni. `;
+ if(nem().r==='brucia'){S.pf-=4;msg+='Bruci: 4. '}
  if(S.npf<=0)return vinto();
- disegna()}
-
-function fine(){const m=mossa(),n=SFERE[S.piano].nemico;let msg;
- if(S.fermo)msg='Il nemico resta fermo.';
- else if(!m){S.ng=(S.leggi.resta?S.ng:0)+8;msg='Il nemico alza la Guardia: 8.'}
- else{if(!S.leggi.resta)S.ng=0;let v=suo();if(ha('luna')&&S.turno%3===0){const w=d(20);if(val(w)<val(v)){v=w;msg='La Luna cambia il suo dado. '}else msg=''}else msg='';
-  const e=esito(v);if(e.ok){const dan=e.dan,a=Math.min(S.g,dan);S.g-=a;S.pf=Math.max(0,S.pf-(dan-a));msg+=`${v}: ti colpisce, ${dan} danni${a?` (${a} sulla Guardia)`:''}.`}else msg+=`${v}: ti manca.`}
- if(S.pf<=0)return chiudi(false);
+ if(S.pf<=0){if(ha('moire')&&!S.moire){S.moire=true;S.pf=1;msg+='Il filo tiene: 1 PF.'}else return chiudi(false)}
  S.msg=msg;turno()}
 
-function vinto(){S.msg='';if(S.piano===2)return chiudi(true);
- const n=SFERE[S.piano].nemico,scelta=LEGGI[S.piano];S.piano++;
- $(`<h1>${n.n} cade</h1><p class="c">Prendi 1 legge. Dura fino alla cima e vale anche per i nemici.</p>`+
- scelta.map(l=>`<button class="side" onclick="legge('${l.k}')"><b>${l.d} · ${l.n}</b><br>${l.t}</button>`).join(''))}
-function legge(k){S.leggi[k]=true;porta()}
-function chiudi(vittoria){const lati=S.abiti.map(a=>a.lato),uno=vittoria&&lati.every(l=>l===lati[0]);
- $(`<h1>${vittoria?'Sei in cima':'Cadi su '+SFERE[S.piano].p}</h1>
- <p class="c">${S.turni} turni.</p>
- ${uno?`<p class="c"><b>Figura intera:</b> tre abiti ${lati[0]==='su'?'sopra':'sotto'}.</p>`:''}
- <p class="c">${S.abiti.map((a,i)=>SFERE[i].s+' '+SFERE[i][a.lato].n).join('<br>')}</p><button onclick="inizio()">Riprova</button>`)}
+function vinto(){const f=SFERE[S.piano];if(S.piano===SFERE.length-1)return chiudi(true);
+ S.piano++;const prima=grado();
+ $(`<h1>${f.nemico.n} cade</h1><p class="c">Riprendi ${f.abito}. Di quale dio?</p>`+
+ f.leggi.map(l=>{const m=MIRACOLI.find(m=>m.di.includes(l.k)),altro=m&&m.di.find(k=>k!==l.k),a=altro&&tutte().find(x=>x.k===altro);
+  return`<button class="side ${l.lato==='giu'?'sotto':''}" ${ha(l.k)?'disabled':''} onclick="prendi('${l.k}')"><b>${l.lato==='su'?'▲':'▼'} ${l.d}</b><br>${l.t}
+  ${m?`<br><span class="g">${ha(altro)?`<b>∞ Completa ${m.n}:</b> ${m.t}`:`∞ con ${a.d}: ${m.n}`}</span>`:''}</button>`}).join('')+
+  (f.leggi.every(l=>ha(l.k))?'<button onclick="porta()">Avanti</button>':''))}
+function prendi(k){const prima=grado();S.leggi.add(k);if(grado()===prima)return porta();
+ $(`<div class="sym">✶︎</div><h1>${titolo()}</h1><p class="c">${grado()==='Nume'?'<b>Plasma</b>: 1 volta a scontro un dado diventa 20.':'<b>Fiat</b>: 1 volta a scontro il nemico salta il turno.'}</p><button onclick="porta()">Avanti</button>`)}
+
+function chiudi(vittoria){const mie=tutte().filter(l=>ha(l.k));
+ $(`<h1>${vittoria?titolo():'Cadi su '+SFERE[S.piano].p}</h1><p class="c">${S.turni} turni.</p>
+ ${vittoria?'<p class="c">Scrivi 1 legge nel mondo. Alla prossima salita la hai dal primo turno, e i nemici hanno il 15% di PF in più.</p>'+mie.filter(l=>!eterne().includes(l.k)).map(l=>`<button class="side" onclick="eterna('${l.k}')"><b>${l.d}</b><br>${l.t}</button>`).join(''):`<p class="c">${mie.map(l=>l.d).join(', ')}</p>`}
+ <button onclick="inizio()">Nuova salita</button>`)}
+function eterna(k){try{localStorage.setItem(ETERNE,JSON.stringify([...eterne(),k]))}catch{}inizio()}
 inizio();
 </script></body></html>
