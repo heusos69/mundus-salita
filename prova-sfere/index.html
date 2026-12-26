@@ -40,15 +40,28 @@ const AZ=[
  {k:'pesante',n:'Colpo pesante',pa:2,t:'il dado +5 contro CA · 2d8+3'},
  {k:'dardo',n:'Dardo',pa:1,t:'il nemico salva col dado · 2d6+2, metà se salva'},
  {k:'guardia',n:'Guardia',pa:1,t:'+7 Guardia, il dado è scartato'}];
+// Le leggi dei premi: riscrivono una regola fino alla fine, per te e per il nemico
+const LEGGI=[
+ [{k:'c19',d:'Selene',n:'Il critico',t:'19 e 20 sono critici. Anche i suoi.'},
+  {k:'resta',d:'Yemoja',n:'La Guardia',t:'La Guardia resta fra i turni. Anche la sua.'},
+  {k:'notte',d:'Khonsu',n:'La notte',t:'Alla porta recuperi solo 15 PF. I prossimi nemici hanno un quarto di PF in meno.'}],
+ [{k:'uno',d:'Hermes',n:'Il rovescio',t:"L'1 vale 20. Anche per lui."},
+  {k:'patto',d:'Loki',n:'Il patto',t:'Il nemico tiene il dado più basso. I suoi colpi fanno la metà in più.'},
+  {k:'parola',d:'Thot',n:'La parola',t:'Nessuna salvezza: il Dardo fa danni pari al dado. Il nemico colpisce sempre, a metà danni.'}]];
 let S;
+const val=v=>S.leggi.uno&&v===1?20:v, crit=v=>val(v)===20||!!S.leggi.c19&&v===19;
+const colpisce=(v,b,ca)=>crit(v)||v>1&&v+b>=ca;
+function esito(v){const n=SFERE[S.piano].nemico;let m=mossa();
+ const c=!S.leggi.parola&&crit(v), ok=S.leggi.parola||colpisce(v,n.att,14);
+ if(S.leggi.patto)m*=1.5;if(S.leggi.parola)m/=2;if(c)m*=2;return{ok,dan:Math.round(m)}}
 const d=n=>1+Math.random()*n|0, $=h=>{document.getElementById('app').innerHTML=h;scrollTo(0,0)};
 const ha=k=>S.abiti.some((a,i)=>SFERE[i][a.lato].k===k);
 const capo=k=>S.abiti.findIndex((a,i)=>SFERE[i][a.lato].k===k);
 const rimasti=()=>S.dadi.filter(x=>!x.usato);
-const suo=()=>Math.max(...rimasti().map(x=>x.v));
+const suo=()=>rimasti().map(x=>x.v).sort((a,b)=>S.leggi.patto?val(a)-val(b):val(b)-val(a))[0];
 const mossa=()=>SFERE[S.piano].nemico.mosse[(S.turno-1)%3];
 
-function inizio(){S={piano:0,abiti:[],turni:0};
+function inizio(){S={piano:0,abiti:[],turni:0,leggi:{},pf:40};
  $(`<h1>Le tre sfere</h1><p class="c">Sali tre piani: Luna, Mercurio, Venere.</p>
  <p>A ogni porta riprendi un abito. Ha un lato <b>sopra</b> e un lato <b>sotto</b>.</p>
  <p>A ogni turno tiri 4 dadi. Ogni azione ne usa 1.<br><b>Il più alto che lasci è l'attacco del nemico.</b></p>
@@ -61,20 +74,21 @@ function porta(){const f=SFERE[S.piano];
  `<p class="g">In scontro puoi capovolgere ogni abito 1 volta.</p>`)}
 
 function veste(lato){S.abiti[S.piano]={lato,primo:lato};const n=SFERE[S.piano].nemico;
- S.pf=40;S.npf=n.pf;S.ng=0;S.g=0;S.turno=0;S.desid=false;S.abiti.forEach(a=>a.girato=false);turno()}
+ S.pf=S.leggi.notte?Math.min(40,S.pf+15):40;S.max=Math.round(n.pf*(S.leggi.notte?.75:1));S.npf=S.max;S.ng=0;S.g=0;S.turno=0;S.desid=false;S.abiti.forEach(a=>a.girato=false);turno()}
 
-function turno(){S.turno++;S.turni++;S.pa=3;S.sel=null;S.g=ha('acque')?3:0;S.usati={};S.fermo=false;S.apri=null;
+function turno(){S.turno++;S.turni++;S.pa=3;S.sel=null;S.g=(S.leggi.resta&&S.turno>1?S.g:0)+(ha('acque')?3:0);S.usati={};S.fermo=false;S.apri=null;
  S.dadi=[...Array(4)].map(()=>({v:d(20),usato:false}));
  S.msg=S.msg||'Scegli un dado, poi un\'azione.';disegna()}
 
 function intento(){const m=mossa();return S.fermo?'Fermo: non attacca':m?`Attacca: ${m} danni, +${SFERE[S.piano].nemico.att}`:'Si difende: +8 Guardia'}
 function previsione(){const m=mossa();if(S.fermo)return'Il nemico non attacca.';if(!m)return'Il nemico si difende.';
- const v=suo(),ok=v===20||v>1&&v+SFERE[S.piano].nemico.att>=14;
- return`Il nemico tiene <b>${v}</b>: ${ok?`ti colpisce, ${v===20?m*2:m} danni`:'ti manca'}.`}
+ const v=suo(),e=esito(v);
+ return`Il nemico tiene <b>${v}</b>: ${e.ok?`ti colpisce, ${e.dan} danni`:'ti manca'}.`}
 
 function disegna(){const f=SFERE[S.piano],n=f.nemico,w=S.fermo||!mossa()?-1:suo();let segnato=false;
  $(`<p class="g c">${f.s} ${f.p} · turno ${S.turno}</p>
- <div><b>${n.n}</b> · PF ${S.npf}/${n.pf} · CA ${n.ca}${S.ng?' · Guardia '+S.ng:''}</div><div class="bar"><i style="width:${100*S.npf/n.pf}%"></i></div>
+ <div><b>${n.n}</b> · PF ${S.npf}/${S.max} · CA ${n.ca}${S.ng?' · Guardia '+S.ng:''}</div><div class="bar"><i style="width:${100*S.npf/S.max}%"></i></div>
+ ${LEGGI.flat().filter(l=>S.leggi[l.k]).map(l=>`<p class="g">⚖︎ <b>${l.n}</b>: ${l.t}</p>`).join('')}
  <img src="${n.img}" alt=""><p class="c">${intento()}</p>
  <div><b>Tu</b> · PF ${S.pf}/40 · CA 14 · Guardia ${S.g} · PA ${S.pa}</div><div class="bar"><i style="width:${100*S.pf/40}%"></i></div>
  <div class="row">${S.abiti.map((a,i)=>{const x=SFERE[i][a.lato];return`<button class="cape ${a.lato==='giu'?'sotto':''}" onclick="abito(${i})"><b>${SFERE[i].s} ${x.n}</b><br><span class="g">tocca</span></button>`}).join('')}</div>${foglio()}
@@ -105,8 +119,8 @@ function agisci(k){if(S.sel===null)return;const a=AZ.find(z=>z.k===k),q=S.dadi[S
  q.usato=true;S.pa-=a.pa;S.sel=null;
  if(k==='guardia'){S.g+=7;S.msg='+7 Guardia.'}
  else{let dan=0;
-  if(k==='dardo'){const salva=q.v+2>=13;dan=d(6)+d(6)+2;if(salva)dan=dan>>1;S.msg=salva?'Salva. Dardo: ':'Non salva. Dardo: '}
-  else if(q.v===20||q.v>1&&q.v+5>=n.ca){const dadi=(k==='pesante'?2:1)*(q.v===20?2:1);for(let j=0;j<dadi;j++)dan+=d(8);dan+=3;S.msg=q.v===20?'Critico: ':'Colpito: '}
+  if(k==='dardo'){if(S.leggi.parola){dan=q.v;S.msg='Dardo: '}else{const salva=val(q.v)+2>=13;dan=d(6)+d(6)+2;if(salva)dan=dan>>1;S.msg=salva?'Salva. Dardo: ':'Non salva. Dardo: '}}
+  else if(colpisce(q.v,5,n.ca)){const c=crit(q.v),dadi=(k==='pesante'?2:1)*(c?2:1);for(let j=0;j<dadi;j++)dan+=d(8);dan+=3;S.msg=c?'Critico: ':'Colpito: '}
   else S.msg=`${q.v} + 5: mancato.`;
   if(dan){if(ha('selva'))dan+=2;const assorbe=Math.min(S.ng,dan);S.ng-=assorbe;S.npf=Math.max(0,S.npf-(dan-assorbe));S.msg+=`${dan} danni${assorbe?` (${assorbe} sulla Guardia)`:''}.`}}
  if(S.npf<=0)return vinto();
@@ -114,15 +128,17 @@ function agisci(k){if(S.sel===null)return;const a=AZ.find(z=>z.k===k),q=S.dadi[S
 
 function fine(){const m=mossa(),n=SFERE[S.piano].nemico;let msg;
  if(S.fermo)msg='Il nemico resta fermo.';
- else if(!m){S.ng=8;msg='Il nemico alza la Guardia: 8.'}
- else{S.ng=0;let v=suo();if(ha('luna')&&S.turno%3===0){const w=d(20);if(w<v){v=w;msg='La Luna cambia il suo dado. '}else msg=''}else msg='';
-  if(v===20||v>1&&v+n.att>=14){const dan=v===20?m*2:m,a=Math.min(S.g,dan);S.pf=Math.max(0,S.pf-(dan-a));msg+=`${v}: ti colpisce, ${dan} danni${a?` (${a} sulla Guardia)`:''}.`}else msg+=`${v}: ti manca.`}
+ else if(!m){S.ng=(S.leggi.resta?S.ng:0)+8;msg='Il nemico alza la Guardia: 8.'}
+ else{if(!S.leggi.resta)S.ng=0;let v=suo();if(ha('luna')&&S.turno%3===0){const w=d(20);if(val(w)<val(v)){v=w;msg='La Luna cambia il suo dado. '}else msg=''}else msg='';
+  const e=esito(v);if(e.ok){const dan=e.dan,a=Math.min(S.g,dan);S.g-=a;S.pf=Math.max(0,S.pf-(dan-a));msg+=`${v}: ti colpisce, ${dan} danni${a?` (${a} sulla Guardia)`:''}.`}else msg+=`${v}: ti manca.`}
  if(S.pf<=0)return chiudi(false);
  S.msg=msg;turno()}
 
 function vinto(){S.msg='';if(S.piano===2)return chiudi(true);
- const n=SFERE[S.piano].nemico;S.piano++;
- $(`<h1>${n.n} cade</h1><p class="c">I PF tornano a 40.</p><button onclick="porta()">Sali</button>`)}
+ const n=SFERE[S.piano].nemico,scelta=LEGGI[S.piano];S.piano++;
+ $(`<h1>${n.n} cade</h1><p class="c">Prendi 1 legge. Dura fino alla cima e vale anche per i nemici.</p>`+
+ scelta.map(l=>`<button class="side" onclick="legge('${l.k}')"><b>${l.d} · ${l.n}</b><br>${l.t}</button>`).join(''))}
+function legge(k){S.leggi[k]=true;porta()}
 function chiudi(vittoria){const lati=S.abiti.map(a=>a.lato),uno=vittoria&&lati.every(l=>l===lati[0]);
  $(`<h1>${vittoria?'Sei in cima':'Cadi su '+SFERE[S.piano].p}</h1>
  <p class="c">${S.turni} turni.</p>
